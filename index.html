@@ -1,0 +1,1444 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Darfin Hikayeli Oyun Vitrini</title>
+  <style>
+    :root {
+      --bg: #07080c;
+      --panel: #10131c;
+      --panel-2: #161b28;
+      --text: #f5f7fb;
+      --muted: #98a2b3;
+      --amber: #f59e0b;
+      --amber-bright: #fbbf24;
+      --crimson: #e11d48;
+      --discord: #4f46e5;
+      --border: rgba(255, 255, 255, 0.09);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 50% 0%, rgba(245, 158, 11, 0.08), transparent 42%),
+        var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      padding-bottom: 104px;
+      overflow-x: hidden;
+    }
+
+    #brightness-overlay {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 9998;
+      transition: opacity 0.12s ease;
+    }
+
+    /* ==================== GİRİŞ EKRANI (ŞÖVALYE + KESİK + KAN + DARFİN SUNAR) ==================== */
+    #splash-screen {
+      position: fixed;
+      inset: 0;
+      background: #040508;
+      z-index: 9990;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+    }
+
+    #splash-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .slash-line {
+      position: absolute;
+      width: 160%;
+      height: 5px;
+      background: linear-gradient(90deg, transparent, #fff 25%, #ff2a55 60%, #fff 85%, transparent);
+      box-shadow: 0 0 26px #ff1e42, 0 0 60px rgba(255, 30, 66, 0.9);
+      transform: rotate(-18deg) scaleX(0);
+      transform-origin: left center;
+      opacity: 0;
+      z-index: 4;
+    }
+
+    #splash-screen.play-slash .slash-line {
+      animation: slashCut 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes slashCut {
+      0% { opacity: 1; transform: rotate(-18deg) scaleX(0); }
+      55% { opacity: 1; transform: rotate(-18deg) scaleX(1); }
+      100% { opacity: 0.35; transform: rotate(-18deg) scaleX(1); }
+    }
+
+    .blood-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .blood-drip {
+      position: absolute;
+      top: 12%;
+      width: var(--w, 4px);
+      height: 0;
+      border-radius: 0 0 999px 999px;
+      background: linear-gradient(180deg, #990018 0%, #dc143c 65%, #7f0012 100%);
+      box-shadow: 0 0 8px rgba(220, 20, 60, 0.45);
+      opacity: 0;
+    }
+
+    #splash-screen.play-blood .blood-drip {
+      animation: dripFall var(--dur, 2.2s) cubic-bezier(0.32, 0, 0.67, 1) var(--delay, 0s) forwards;
+    }
+
+    @keyframes dripFall {
+      0% { opacity: 0; height: 0; transform: translateY(0); }
+      15% { opacity: 0.95; }
+      80% { opacity: 0.9; height: var(--len, 190px); }
+      100% { opacity: 0; height: var(--len, 220px); transform: translateY(45px); }
+    }
+
+    .splash-stage {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      padding: 0 20px;
+      text-align: center;
+    }
+
+    .splash-knight {
+      position: relative;
+      width: 96px;
+      height: 96px;
+      opacity: 0;
+      transform: translateX(-28px) scale(0.95);
+      transition: opacity 0.55s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #splash-screen.play-slash .splash-knight {
+      opacity: 1;
+      transform: translateX(0) scale(1);
+    }
+
+    .sk-cloak {
+      position: absolute;
+      bottom: 8px;
+      left: 14px;
+      width: 42px;
+      height: 54px;
+      background: linear-gradient(180deg, #9f1239 0%, #450a0a 100%);
+      border-radius: 12px 6px 4px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      transform-origin: top left;
+      animation: skCloakWave 0.6s ease-in-out infinite alternate;
+    }
+
+    @keyframes skCloakWave {
+      from { transform: rotate(1deg); }
+      to { transform: rotate(9deg); }
+    }
+
+    .sk-armor {
+      position: absolute;
+      bottom: 10px;
+      left: 28px;
+      width: 30px;
+      height: 38px;
+      border-radius: 9px;
+      background: linear-gradient(145deg, #f1f5f9, #475569);
+      border: 1px solid rgba(255, 255, 255, 0.5);
+    }
+
+    .sk-helm {
+      position: absolute;
+      top: 6px;
+      left: 26px;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px 10px 13px 13px;
+      background: linear-gradient(145deg, #ffffff, #64748b);
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      box-shadow: 0 0 18px rgba(255, 255, 255, 0.25);
+    }
+
+    .sk-visor {
+      position: absolute;
+      top: 14px;
+      right: 4px;
+      width: 15px;
+      height: 4px;
+      border-radius: 2px;
+      background: #ff2a55;
+      box-shadow: 0 0 12px #ff2a55;
+    }
+
+    .sk-sword {
+      position: absolute;
+      bottom: 32px;
+      right: 2px;
+      width: 40px;
+      height: 6px;
+      border-radius: 2px;
+      background: linear-gradient(90deg, #cbd5e1, #ffffff);
+      box-shadow: 0 0 14px rgba(255, 42, 85, 0.65);
+      transform-origin: left center;
+      animation: skStrike 1.2s ease-in-out infinite alternate;
+    }
+
+    @keyframes skStrike {
+      from { transform: rotate(-34deg); }
+      to { transform: rotate(-6deg); }
+    }
+
+    .splash-brand {
+      opacity: 0;
+      transform: translateY(16px) scale(0.96);
+      transition: opacity 0.65s ease, transform 0.65s ease;
+    }
+
+    .splash-brand.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .splash-brand h1 {
+      font-size: clamp(2.4rem, 7vw, 4.6rem);
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #ffffff;
+      text-shadow: 0 0 28px rgba(245, 158, 11, 0.45), 0 10px 30px rgba(0, 0, 0, 0.9);
+    }
+
+    .splash-brand p {
+      margin-top: 8px;
+      color: var(--amber);
+      letter-spacing: 0.25em;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+    }
+
+    #skip-splash {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      z-index: 9995;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+
+    /* ==================== ÜST NAVİGASYON & ŞÖVALYE ŞERİDİ ==================== */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 500;
+      background: rgba(11, 14, 22, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .brand-logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      font-size: 1rem;
+      color: #fff;
+      text-decoration: none;
+    }
+
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--crimson);
+      box-shadow: 0 0 12px var(--crimson);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.2s ease;
+    }
+
+    .nav-links a:hover { color: #fff; }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .nav-pill {
+      background: var(--panel-2);
+      color: var(--amber-bright);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      padding: 7px 12px;
+      border-radius: 9px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.2s ease;
+    }
+
+    .nav-pill:hover { background: rgba(245, 158, 11, 0.22); }
+
+    .nav-gear {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.95rem;
+    }
+
+    .hero-wrap {
+      max-width: 1180px;
+      margin: 18px auto 0;
+      padding: 0 18px;
+    }
+
+    .knight-banner {
+      position: relative;
+      height: 82px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: linear-gradient(90deg, #0d1018 0%, #161b29 50%, #0d1018 100%);
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .knight-banner-label {
+      position: relative;
+      z-index: 2;
+      display: inline-block;
+      margin: 10px 0 0 14px;
+      font-size: 0.72rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .knight-lane {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 12px;
+      height: 54px;
+      pointer-events: none;
+    }
+
+    .anon-knight {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 56px;
+      height: 54px;
+      animation: patrolKnight 11s linear infinite alternate;
+    }
+
+    @keyframes patrolKnight {
+      0% { left: 0%; transform: scaleX(1); }
+      49.9% { left: calc(100% - 56px); transform: scaleX(1); }
+      50% { left: calc(100% - 56px); transform: scaleX(-1); }
+      100% { left: 0%; transform: scaleX(-1); }
+    }
+
+    .k-cloak {
+      position: absolute;
+      bottom: 6px;
+      left: 8px;
+      width: 26px;
+      height: 30px;
+      background: linear-gradient(180deg, #b45309, #451a03);
+      border-radius: 8px 4px 3px 10px;
+      transform-origin: top left;
+      animation: kCloak 0.4s ease-in-out infinite alternate;
+    }
+
+    @keyframes kCloak {
+      from { transform: rotate(2deg); }
+      to { transform: rotate(12deg); }
+    }
+
+    .k-helm {
+      position: absolute;
+      top: 4px;
+      left: 16px;
+      width: 22px;
+      height: 22px;
+      border-radius: 7px 7px 9px 9px;
+      background: linear-gradient(145deg, #f8fafc, #64748b);
+    }
+
+    .k-visor {
+      position: absolute;
+      top: 9px;
+      right: 2px;
+      width: 10px;
+      height: 3px;
+      background: var(--amber-bright);
+      box-shadow: 0 0 8px var(--amber);
+    }
+
+    .k-blade {
+      position: absolute;
+      bottom: 18px;
+      right: 2px;
+      width: 22px;
+      height: 4px;
+      background: #e2e8f0;
+      transform-origin: left center;
+      animation: kBlade 1.5s ease-in-out infinite alternate;
+    }
+
+    @keyframes kBlade {
+      from { transform: rotate(-24deg); }
+      to { transform: rotate(-5deg); }
+    }
+
+    .hero-sub {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 24px;
+    }
+
+    /* ==================== OYUN VİTRİNİ ==================== */
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 18px;
+    }
+
+    .section-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .section-row h2 { font-size: 1.5rem; font-weight: 800; }
+    .section-row span { color: var(--muted); font-size: 0.85rem; }
+
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    @media (max-width: 960px) {
+      .games-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 620px) {
+      .games-grid { grid-template-columns: 1fr; }
+    }
+
+    .game-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .game-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(245, 158, 11, 0.45);
+      box-shadow: 0 16px 34px rgba(0, 0, 0, 0.55);
+    }
+
+    .cover-box {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      background: #0b0e14;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .cover-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .cover-badge-left {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(9, 11, 17, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #f8fafc;
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 999px;
+    }
+
+    .cover-score {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: var(--amber);
+      color: #111318;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 4px 8px;
+      border-radius: 999px;
+    }
+
+    .card-content {
+      padding: 14px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .credits-btn {
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: 0.18s ease;
+      background: var(--panel-2);
+      color: var(--amber-bright);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    .credits-btn:hover {
+      background: rgba(245, 158, 11, 0.16);
+    }
+
+    .credits-btn.selected {
+      background: var(--amber);
+      color: #111318;
+      border-color: var(--amber);
+    }
+
+    .game-title {
+      font-size: 1.08rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .game-desc {
+      color: var(--muted);
+      font-size: 0.84rem;
+      line-height: 1.48;
+    }
+
+    .card-foot {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.76rem;
+    }
+
+    .platform-tag { color: var(--muted); }
+
+    .story-link {
+      color: var(--amber-bright);
+      background: none;
+      border: none;
+      font-weight: 700;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    /* ==================== STÜDYO & DİSCORD BÖLÜMÜ ==================== */
+    .studio-section {
+      margin-top: 34px;
+      background: linear-gradient(125deg, rgba(245, 158, 11, 0.11), rgba(16, 19, 28, 0.96) 55%);
+      border: 1px solid rgba(245, 158, 11, 0.25);
+      border-radius: 18px;
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 1.4fr 0.9fr;
+      gap: 20px;
+      align-items: center;
+    }
+
+    @media (max-width: 820px) {
+      .studio-section { grid-template-columns: 1fr; }
+    }
+
+    .studio-section h3 {
+      font-size: 1.35rem;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      margin-bottom: 10px;
+    }
+
+    .studio-section p {
+      color: #cbd5e1;
+      font-size: 0.9rem;
+      line-height: 1.58;
+      margin-bottom: 16px;
+    }
+
+    .studio-join-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(245, 158, 11, 0.18);
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      color: var(--amber-bright);
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      text-decoration: none;
+    }
+
+    .discord-card {
+      background: rgba(11, 14, 22, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .discord-card h4 {
+      color: #818cf8;
+      font-size: 1rem;
+      margin-bottom: 8px;
+    }
+
+    .discord-card p {
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-bottom: 14px;
+    }
+
+    .discord-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      background: var(--discord);
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 9px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      text-decoration: none;
+    }
+
+    /* ==================== ALT MÜZİK ÇALAR ==================== */
+    .bottom-player {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(11, 14, 22, 0.95);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      padding: 10px 18px;
+      z-index: 9900;
+    }
+
+    .bottom-player-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .player-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .player-play-square {
+      background: var(--amber);
+      color: #111318;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-weight: 800;
+      font-size: 0.8rem;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .player-meta-label {
+      font-size: 0.68rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--amber);
+      font-weight: 700;
+    }
+
+    .player-track-name {
+      font-size: 0.88rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 280px;
+    }
+
+    .player-center {
+      flex: 1;
+      min-width: 210px;
+      max-width: 440px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .time-label {
+      font-size: 0.74rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    #bp-seek-range {
+      flex: 1;
+      height: 5px;
+    }
+
+    .player-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .mini-btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .mini-btn.active {
+      background: var(--amber);
+      color: #111318;
+      border-color: var(--amber);
+    }
+
+    input[type="range"] {
+      accent-color: var(--amber);
+      cursor: pointer;
+    }
+
+    /* ==================== MODALLAR ==================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 9950;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      background: #0d1018;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 18px;
+      overflow: hidden;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-top h3 {
+      color: var(--amber-bright);
+      font-size: 1.05rem;
+      letter-spacing: 0.04em;
+    }
+
+    .modal-x {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 1.25rem;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .setting-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .setting-head {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .setting-val { color: var(--amber-bright); }
+
+    .modal-actions-btn {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="brightness-overlay"></div>
+
+  <!-- GİRİŞ ANİMASYONU (ŞÖVALYE + KESİK + KAN + DARFİN SUNAR) -->
+  <div id="splash-screen">
+    <button id="skip-splash" type="button" onclick="finishSplash()">Geç ▸</button>
+    <div class="slash-line"></div>
+    <div class="blood-layer" id="blood-layer"></div>
+    <div class="splash-stage">
+      <div class="splash-knight" aria-hidden="true">
+        <div class="sk-cloak"></div>
+        <div class="sk-armor"></div>
+        <div class="sk-helm">
+          <div class="sk-visor"></div>
+        </div>
+        <div class="sk-sword"></div>
+      </div>
+      <div class="splash-brand" id="splash-brand">
+        <h1>Darfin Sunar</h1>
+        <p>Hikayeli Oyun Vitrini</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ÜST MENÜ -->
+  <nav class="navbar">
+    <div class="nav-inner">
+      <a class="brand-logo" href="#">
+        <span class="brand-dot"></span>
+        <span>DARFİN</span>
+      </a>
+
+      <div class="nav-links">
+        <a href="#oyunlar">Hikayeli Oyunlar</a>
+        <a href="#studyo">Stüdyo &amp; Discord</a>
+      </div>
+
+      <div class="nav-actions">
+        <button class="nav-pill" id="nav-audio-btn" type="button" onclick="togglePlay()">🎵 Müziği Aç</button>
+        <button class="nav-pill" type="button" onclick="replaySplash()">⚡ Girişi Tekrar Oynat</button>
+        <button class="nav-gear" type="button" onclick="openSettings()" aria-label="Ayarlar">⚙</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ANONİM ŞÖVALYE ŞERİDİ -->
+  <div class="hero-wrap">
+    <div class="knight-banner">
+      <span class="knight-banner-label">Anonim Şövalye</span>
+      <div class="knight-lane">
+        <div class="anon-knight">
+          <div class="k-cloak"></div>
+          <div class="k-helm">
+            <div class="k-visor"></div>
+          </div>
+          <div class="k-blade"></div>
+        </div>
+      </div>
+    </div>
+    <p class="hero-sub">Kendi dünyasını kuran, karakterleriyle iz bırakan hikayeli oyunları incelemek için herhangi bir kutucuğa tıkla.</p>
+  </div>
+
+  <!-- HİKAYELİ OYUNLAR -->
+  <main id="oyunlar">
+    <div class="section-row">
+      <h2>Hikayeli Oyunlar</h2>
+      <span id="games-count-text">9 Oyun Listeleniyor • Jenerik Müzik seç, oynat butonuna bas</span>
+    </div>
+
+    <div class="games-grid" id="games-grid"></div>
+
+    <!-- STÜDYO & DİSCORD -->
+    <section class="studio-section" id="studyo">
+      <div>
+        <h3>DARFİN OYUN GELİŞTİRME STÜDYOSU</h3>
+        <p>
+          Karanlık atmosferli, hikaye ağırlıklı ve özgün mekaniklere sahip projeler üzerinde birlikte çalışıyoruz. Senaryo, görsel tasarım, kodlama veya ses tarafında üretim yapmak istersen ekibimize katılabilirsin.
+        </p>
+        <a class="studio-join-btn" href="https://discord.gg/9aQmbVJ6YN" target="_blank" rel="noopener noreferrer">
+          🎮 Sende oyun geliştirme stüdyomuza katılmak istiyorsan tıkla →
+        </a>
+      </div>
+
+      <div class="discord-card">
+        <h4>Discord Sunucumuz</h4>
+        <p>Duyurular, geliştirme notları ve sohbet için Discord sunucumuza katıl.</p>
+        <a class="discord-btn" href="https://discord.gg/9aQmbVJ6YN" target="_blank" rel="noopener noreferrer">
+          💬 Discord Sunucusuna Git
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <!-- OYUN DETAY MODALI -->
+  <div class="modal-backdrop" id="game-modal" onclick="backdropClose(event, 'game-modal')">
+    <div class="modal-card">
+      <div class="modal-top">
+        <h3 id="gm-title">Oyun Adı</h3>
+        <button class="modal-x" type="button" onclick="closeModal('game-modal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <img id="gm-cover" src="" alt="" style="width:100%; aspect-ratio:16/9; object-fit:cover; border-radius:10px;" />
+        <p id="gm-story" style="color:#d6dce6; font-size:0.9rem; line-height:1.58;"></p>
+
+        <div class="setting-box">
+          <div style="font-weight:700; font-size:0.88rem;">Jenerik Müzik</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="mini-btn active" type="button" onclick="selectCreditsOnly(currentGame.id)">Jenerik Müzik</button>
+            <button class="mini-btn" type="button" onclick="togglePlay()">▶ / ⏸ Çal</button>
+          </div>
+          <div id="gm-audio-info" style="color:var(--muted); font-size:0.78rem;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AYARLAR MODALI -->
+  <div class="modal-backdrop" id="settings-modal" onclick="backdropClose(event, 'settings-modal')">
+    <div class="modal-card">
+      <div class="modal-top">
+        <h3>⚙ EKRAN VE GÖRÜNÜM AYARLARI</h3>
+        <button class="modal-x" type="button" onclick="closeModal('settings-modal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-box">
+          <div class="setting-head">
+            <span>Ekran Parlaklığı</span>
+            <span class="setting-val" id="set-brightness-val">100%</span>
+          </div>
+          <input id="set-brightness-range" type="range" min="35" max="100" value="100" oninput="setBrightness(this.value)" />
+          <small style="color:var(--muted);">Gece veya karanlık ortamda göz yormaması için ekran parlaklığını anlık düşürebilirsin.</small>
+        </div>
+
+        <div class="setting-box">
+          <div class="setting-head">
+            <span>Oyun Müzikleri Sesi</span>
+            <span class="setting-val" id="set-volume-val">45%</span>
+          </div>
+          <input id="set-volume-range" type="range" min="0" max="1" step="0.01" value="0.45" oninput="setVolume(this.value)" />
+          <div style="display:flex; gap:8px; margin-top:4px;">
+            <button class="mini-btn" type="button" onclick="togglePlay()">▶ Müziği Başlat / Durdur</button>
+            <button class="mini-btn" type="button" onclick="toggleMute()">🔇 Sessize Al</button>
+          </div>
+        </div>
+
+        <div class="setting-box">
+          <div style="font-weight:700; font-size:0.9rem;">Topluluk &amp; Oyun Geliştirme Stüdyosu</div>
+          <a class="modal-actions-btn" style="background:var(--discord); color:#fff;" href="https://discord.gg/9aQmbVJ6YN" target="_blank" rel="noopener noreferrer">
+            💬 Discord Sunucusuna Katıl
+          </a>
+          <a class="modal-actions-btn" style="background:rgba(245,158,11,0.16); color:var(--amber-bright); border:1px solid rgba(245,158,11,0.45);" href="https://discord.gg/9aQmbVJ6YN" target="_blank" rel="noopener noreferrer">
+            🎮 Sende oyun geliştirme stüdyomuza katılmak istiyorsan tıkla
+          </a>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button class="mini-btn" type="button" onclick="resetSettings()">Varsayılana Sıfırla</button>
+          <button class="mini-btn active" type="button" onclick="closeModal('settings-modal')">Tamam</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ALT MÜZİK ÇALAR -->
+  <div class="bottom-player">
+    <div class="bottom-player-inner">
+      <div class="player-left">
+        <button class="player-play-square" id="bp-play-btn" type="button" onclick="togglePlay()">▶ Aç</button>
+        <div>
+          <div class="player-meta-label">JENERİK MÜZİK</div>
+          <div class="player-track-name" id="bp-track-title">The Last of Us Part I — Jenerik Müzik</div>
+        </div>
+      </div>
+
+      <div class="player-center">
+        <span class="time-label" id="bp-current-time">00:00</span>
+        <input id="bp-seek-range" type="range" min="0" max="100" step="0.1" value="0" oninput="seekAudio(this.value)" />
+        <span class="time-label" id="bp-duration-time">00:00</span>
+      </div>
+
+      <div class="player-right">
+        <button class="mini-btn" id="bp-mute-btn" type="button" onclick="toggleMute()">🔊</button>
+        <input id="bp-volume-range" type="range" min="0" max="1" step="0.01" value="0.45" oninput="setVolume(this.value)" />
+      </div>
+    </div>
+  </div>
+
+  <audio id="audio-player" preload="metadata"></audio>
+
+  <script>
+    const GAMES = [
+      {
+        id: "tlou-1",
+        title: "The Last of Us Part I",
+        badge: "Hayatta Kalma • Dram",
+        score: "★ 9.6",
+        platform: "PC / PS5",
+        cover: "https://cdn.cloudflare.steamstatic.com/steam/apps/1888930/header.jpg",
+        shortDesc: "Kıyamet sonrası dünyada Joel ve Ellie'nin hayatta kalma ve bağ kurma mücadelesi.",
+        story: "Kordiseps salgını sonrası çöken dünyada kaçakçı Joel, bağışıklık taşıyan genç Ellie'yi Ateşböcekleri'ne ulaştırmak için ülkeyi baştan başa geçer.",
+        creditsTitle: "The Last of Us Part I — Jenerik Müzik",
+        creditsAudioUrl: "The-Last-Of-Us-part-1.mp3"
+      },
+      {
+        id: "tlou-2",
+        title: "The Last of Us Part II Remastered",
+        badge: "Hayatta Kalma • İntikam",
+        score: "★ 9.4",
+        platform: "PC / PS5",
+        cover: "https://cdn.cloudflare.steamstatic.com/steam/apps/2531310/header.jpg",
+        shortDesc: "Kayıpların ardından iki tarafın bakış açısıyla ilerleyen yoğun ve karanlık bir yüzleşme.",
+        story: "Jackson'daki huzurlu yılların ardından yaşanan ağır kayıp, Ellie'yi Seattle sokaklarında uzun ve yıkıcı bir hesaplaşmaya sürükler.",
+        creditsTitle: "The Last of Us Part II — Jenerik Müzik",
+        creditsAudioUrl: "The-Last-Of-Us-part-2.mp3"
+      },
+      {
+        id: "rdr-2",
+        title: "Red Dead Redemption 2",
+        badge: "Açık Dünya • Vahşi Batı",
+        score: "★ 9.8",
+        platform: "PC / PS4 / Xbox",
+        cover: "https://cdn.cloudflare.steamstatic.com/steam/apps/1174180/header.jpg",
+        shortDesc: "Modernleşen Vahşi Batı'da Van der Linde çetesinin çöküşü ve Arthur Morgan'ın kaderi.",
+        story: "1899 yılında kanun güçlerinden kaçan Van der Linde çetesi, değişen dünyada ayakta kalmaya çalışırken Arthur Morgan kendi vicdanıyla yüzleşir.",
+        creditsTitle: "Red Dead Redemption 2 — Jenerik Müzik",
+        creditsAudioUrl: "Red-Dead-Redemption-2.mp3"
+      },
+      {
+        id: "god-of-war",
+        title: "God of War",
+        badge: "Mitoloji • Aksiyon • Baba-Oğul",
+        score: "★ 9.5",
+        platform: "PC / PS4 / PS5",
+        cover: "https://cdn.cloudflare.steamstatic.com/steam/apps/1593500/header.jpg",
+        shortDesc: "Kratos ve oğlu Atreus'un en yüksek zirveye külleri bırakmak için çıktığı zorlu yolculuk.",
+        story: "Eşinin son arzusunu yerine getirmek için İskandinav diyarlarına adım atan Kratos, hem tanrılarla hem de oğluna nasıl baba olacağıyla sınanır.",
+        creditsTitle: "God of War — Jenerik Müzik",
+        creditsAudioUrl: "God-of-War.mp3"
+      },
+      {
+        id: "uncharted-lost-legacy",
+        title: "Uncharted: The Lost Legacy",
+        badge: "Macera • Hazine • Aksiyon",
+        score: "★ 9.2",
+        platform: "PC / PS4 / PS5",
+        cover: "https://cdn.cloudflare.steamstatic.com/steam/apps/1659420/header.jpg",
+        shortDesc: "Chloe Frazer ve Nadine Ross'un Hindistan'da antik Ganesh Dişi'nin izini sürdüğü macera.",
+        story: "Chloe Frazer, acımasız bir savaş lordundan önce efsanevi Ganesh Dişi'ni bulmak için eski paralı asker Nadine Ross ile iş birliği yapar.",
+        creditsTitle: "Uncharted: The Lost Legacy — Jenerik Müzik",
+        creditsAudioUrl: "Uncharted-Lost-Of-Legacy.mp3"
+      },
+      {
+        id: "days-gone",
+        title: "Days Gone",
+        badge: "Hayatta Kalma • Motosiklet",
+        score: "★ 8.4",
+        platform: "PC / PS4 / PS5",
+        cover: "https://cdn.cloudflare.steamstatic.com/steam/apps/1259420/header.jpg",
+        shortDesc: "Freaker sürüleri ve acımasız gruplar arasında motosikletiyle ayakta kalan Deacon St. John.",
+        story: "Kuzeybatı Pasifik'in ıssız yollarında ödül avcılığı yapan Deacon, geçmişteki kayıplar ve umut arasında yeni bir yol arar.",
+        creditsTitle: "Days Gone — Jenerik Müzik",
+        creditsAudioUrl: "Days-Gone.mp3"
+      },
+      {
+        id: "witcher-3",
+        title: "The Witcher 3: Wild Hunt",
+        badge: "Açık Dünya • Karanlık Fantastik",
+        score: "★ 9.7",
+        platform: "PC / Konsol",
+        cover: "https://cdn.cloudflare.steamstatic.com/steam/apps/292030/header.jpg",
+        shortDesc: "Canavar avcısı Geralt of Rivia'nın evlatlık kızı Ciri'yi ve Vahşi Av'ı aradığı destan.",
+        story: "Savaşın yıprattığı kıtada Geralt, kadim bir güce sahip Ciri'yi Vahşi Av'ın elinden kurtarmak için hem canavarlarla hem de krallık entrikalarıyla savaşır.",
+        creditsTitle: "The Witcher 3 — Jenerik Müzik",
+        creditsAudioUrl: "The-Witcher-3.mp3"
+      },
+      {
+        id: "cyberpunk-2077",
+        title: "Cyberpunk 2077",
+        badge: "RYO • Siberpunk",
+        score: "★ 8.9",
+        platform: "PC / PS5 / Xbox Series",
+        cover: "https://cdn.cloudflare.steamstatic.com/steam/apps/1091500/header.jpg",
+        shortDesc: "Neon ışıklar ve yüksek teknolojinin altında ezilen Night City'de hayatta kalma öyküsü.",
+        story: "Night City'de paralı asker V, zihnine yerleşen efsanevi rockerboy Johnny Silverhand ile birlikte hayatta kalmanın yolunu arar.",
+        creditsTitle: "Cyberpunk 2077 — Jenerik Müzik",
+        creditsAudioUrl: "Cyberpunk-2077.mp3"
+      },
+      {
+        id: "rdr-1",
+        title: "Red Dead Redemption",
+        badge: "Açık Dünya • Sınır Öyküsü",
+        score: "★ 9.5",
+        platform: "PC / PS4 / Switch",
+        cover: "https://cdn.cloudflare.steamstatic.com/steam/apps/2668510/header.jpg",
+        shortDesc: "John Marston'ın ailesini kurtarmak için eski çete üyelerinin izini sürdüğü sınır öyküsü.",
+        story: "Ailesinin güvenliği karşılığında eski çetesini avlamaya zorlanan John Marston, sınır bölgelerinde geçmişinin bedelini öder.",
+        creditsTitle: "Red Dead Redemption — Jenerik Müzik",
+        creditsAudioUrl: "Red-Dead-Redemption.mp3"
+      }
+    ];
+
+    const audioEl = document.getElementById("audio-player");
+    const seekRange = document.getElementById("bp-seek-range");
+    const currentTimeEl = document.getElementById("bp-current-time");
+    const durationTimeEl = document.getElementById("bp-duration-time");
+
+    let currentGame = GAMES[0];
+    let currentVolume = 0.45;
+    let isMuted = false;
+
+    function formatTime(sec) {
+      if (!Number.isFinite(sec) || sec < 0) return "00:00";
+      const total = Math.floor(sec);
+      const mins = Math.floor(total / 60);
+      const secs = total % 60;
+      return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    }
+
+    function syncProgressUI() {
+      const dur = Number.isFinite(audioEl.duration) && audioEl.duration > 0 ? audioEl.duration : 0;
+      const cur = Number.isFinite(audioEl.currentTime) ? audioEl.currentTime : 0;
+
+      seekRange.max = dur > 0 ? dur : 100;
+      seekRange.value = dur > 0 ? Math.min(cur, dur) : 0;
+      currentTimeEl.textContent = formatTime(cur);
+      durationTimeEl.textContent = formatTime(dur);
+    }
+
+    function seekAudio(val) {
+      const target = Number(val);
+      if (!Number.isFinite(target)) return;
+      if (Number.isFinite(audioEl.duration) && audioEl.duration > 0) {
+        audioEl.currentTime = Math.max(0, Math.min(target, audioEl.duration));
+      }
+      syncProgressUI();
+    }
+
+    function isPlayingNow() {
+      return !audioEl.paused && Boolean(audioEl.getAttribute("src"));
+    }
+
+    function createBloodDrips() {
+      const layer = document.getElementById("blood-layer");
+      if (!layer) return;
+      layer.innerHTML = "";
+
+      const count = 22;
+      for (let i = 0; i < count; i++) {
+        const drip = document.createElement("span");
+        drip.className = "blood-drip";
+        drip.style.left = `${8 + (i * (84 / count))}%`;
+        drip.style.setProperty("--w", `${3 + (i % 4)}px`);
+        drip.style.setProperty("--len", `${120 + ((i * 37) % 180)}px`);
+        drip.style.setProperty("--delay", `${0.25 + (i % 6) * 0.14}s`);
+        drip.style.setProperty("--dur", `${1.7 + (i % 5) * 0.25}s`);
+        layer.appendChild(drip);
+      }
+    }
+
+    function runSplashSequence() {
+      const splash = document.getElementById("splash-screen");
+      const brand = document.getElementById("splash-brand");
+      if (!splash || !brand) return;
+
+      createBloodDrips();
+      splash.classList.remove("hidden", "play-slash", "play-blood");
+      brand.classList.remove("show");
+
+      void splash.offsetWidth;
+      splash.classList.add("play-slash", "play-blood");
+
+      setTimeout(() => brand.classList.add("show"), 650);
+      setTimeout(() => finishSplash(), 3200);
+    }
+
+    function finishSplash() {
+      const splash = document.getElementById("splash-screen");
+      if (splash) splash.classList.add("hidden");
+    }
+
+    function replaySplash() {
+      runSplashSequence();
+    }
+
+    function renderGames() {
+      const grid = document.getElementById("games-grid");
+      if (!grid) return;
+
+      grid.innerHTML = "";
+      GAMES.forEach((game) => {
+        const card = document.createElement("article");
+        card.className = "game-card";
+        card.innerHTML = `
+          <div class="cover-box" onclick="openGameModal('${game.id}')">
+            <img src="${game.cover}" alt="${game.title}" loading="lazy" />
+            <span class="cover-badge-left">${game.badge}</span>
+            <span class="cover-score">${game.score}</span>
+          </div>
+          <div class="card-content">
+            <button class="credits-btn" id="card-credits-${game.id}" type="button" onclick="selectCreditsOnly('${game.id}')">Jenerik Müzik</button>
+            <div class="game-title" onclick="openGameModal('${game.id}')">${game.title}</div>
+            <p class="game-desc">${game.shortDesc}</p>
+            <div class="card-foot">
+              <span class="platform-tag">${game.platform}</span>
+              <button class="story-link" type="button" onclick="openGameModal('${game.id}')">Hikayeyi Aç ▸</button>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+      syncAudioUI();
+    }
+
+    // Sadece jenerik müziğini seçer; otomatik ses başlatmaz
+    function selectCreditsOnly(gameId) {
+      const game = GAMES.find((g) => g.id === gameId);
+      if (!game) return;
+
+      if (!audioEl.paused) {
+        audioEl.pause();
+      }
+      currentGame = game;
+      audioEl.setAttribute("src", game.creditsAudioUrl);
+      audioEl.currentTime = 0;
+      audioEl.load();
+      syncProgressUI();
+      syncAudioUI();
+    }
+
+    function togglePlay() {
+      if (!currentGame) currentGame = GAMES[0];
+      const src = currentGame.creditsAudioUrl;
+
+      if (!audioEl.paused) {
+        audioEl.pause();
+        syncAudioUI();
+        return;
+      }
+
+      if (audioEl.getAttribute("src") !== src) {
+        audioEl.setAttribute("src", src);
+      }
+
+      audioEl.play().then(syncAudioUI).catch(syncAudioUI);
+    }
+
+    function setVolume(val) {
+      currentVolume = Number(val);
+      audioEl.volume = currentVolume;
+      if (currentVolume > 0 && isMuted) {
+        isMuted = false;
+        audioEl.muted = false;
+      }
+      const pct = `${Math.round(currentVolume * 100)}%`;
+      document.getElementById("set-volume-val").textContent = pct;
+      document.getElementById("set-volume-range").value = currentVolume;
+      document.getElementById("bp-volume-range").value = currentVolume;
+      syncAudioUI();
+    }
+
+    function toggleMute() {
+      isMuted = !isMuted;
+      audioEl.muted = isMuted;
+      syncAudioUI();
+    }
+
+    function syncAudioUI() {
+      const playing = isPlayingNow();
+      const label = currentGame.creditsTitle;
+
+      document.getElementById("bp-track-title").textContent = label;
+      document.getElementById("bp-play-btn").textContent = playing ? "⏸ Duraklat" : "▶ Aç";
+      document.getElementById("nav-audio-btn").textContent = playing ? "⏸ Müziği Durdur" : "🎵 Müziği Aç";
+      document.getElementById("bp-mute-btn").textContent = isMuted || currentVolume === 0 ? "🔇" : "🔊";
+
+      GAMES.forEach((g) => {
+        const cBtn = document.getElementById(`card-credits-${g.id}`);
+        if (cBtn) cBtn.classList.toggle("selected", currentGame && currentGame.id === g.id);
+      });
+
+      const gmInfo = document.getElementById("gm-audio-info");
+      if (gmInfo) {
+        gmInfo.textContent = `Seçili parça: ${label} (${currentGame.creditsAudioUrl})`;
+      }
+    }
+
+    function openGameModal(gameId) {
+      const game = GAMES.find((g) => g.id === gameId);
+      if (!game) return;
+
+      if (currentGame.id !== game.id) {
+        selectCreditsOnly(game.id);
+      }
+      document.getElementById("gm-title").textContent = game.title;
+      document.getElementById("gm-cover").src = game.cover;
+      document.getElementById("gm-cover").alt = game.title;
+      document.getElementById("gm-story").textContent = game.story;
+      syncAudioUI();
+      document.getElementById("game-modal").classList.add("open");
+    }
+
+    function openSettings() {
+      document.getElementById("settings-modal").classList.add("open");
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove("open");
+    }
+
+    function backdropClose(event, id) {
+      if (event.target.id === id) closeModal(id);
+    }
+
+    function setBrightness(percent) {
+      const num = Math.max(35, Math.min(100, Number(percent) || 100));
+      document.getElementById("brightness-overlay").style.opacity = ((100 - num) / 100).toFixed(2);
+      document.getElementById("set-brightness-val").textContent = `${num}%`;
+      document.getElementById("set-brightness-range").value = num;
+    }
+
+    function resetSettings() {
+      setBrightness(100);
+      setVolume(0.45);
+      isMuted = false;
+      audioEl.muted = false;
+      syncAudioUI();
+    }
+
+    audioEl.addEventListener("loadedmetadata", syncProgressUI);
+    audioEl.addEventListener("durationchange", syncProgressUI);
+    audioEl.addEventListener("timeupdate", syncProgressUI);
+    audioEl.addEventListener("play", syncAudioUI);
+    audioEl.addEventListener("pause", syncAudioUI);
+    audioEl.addEventListener("ended", () => {
+      syncProgressUI();
+      syncAudioUI();
+    });
+
+    renderGames();
+    selectCreditsOnly(GAMES[0].id);
+    setBrightness(100);
+    setVolume(0.45);
+    syncProgressUI();
+    runSplashSequence();
+  </script>
+</body>
+</html>
